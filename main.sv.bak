@@ -1,0 +1,47 @@
+module serial2parallel(input clk,
+							  input [11:0] data,
+							  output logic [11:0] xm [7:0]
+							  output valid);
+			
+			logic [2:0] cnt
+			always_ff @(posedge clk) begin
+				if(cnt == 7) begin
+					valid <= 1;
+				end
+				else begin
+					valid <= 0;
+					cnt <= cnt + 1;
+					xm[cnt] <= data;
+				end
+					
+			end
+			
+endmodule
+
+module main(input clk,
+				input d_out,
+				input 
+				output cs,
+				output sclk);
+				
+		logic [11:0] data_in;
+		logic rdreq;
+		logic wrreq;
+		data_in (
+				.clk(clk),
+				.en(),
+				.reset(),
+				.D_OUT(d_out),
+				.CS(cs),
+				.SCLK(sclk),
+				.data_in(data_in)
+				);
+				
+		FIFO myfifo (
+				.clock(clk);
+				.data(data_in);
+				.rdreq();
+				.wrreq();
+				.q() 
+				);
+endmodule 

@@ -1,0 +1,252 @@
+module angle_calc #(parameter WIDTH = 3)(
+	 input  logic 					en,
+    input  logic                 clk,
+    input  logic                 reset,
+    input  logic                 next_step,
+    output logic signed [16:0]   angle
+);
+
+    logic [(1<<WIDTH)-1:0] cnt;
+    logic signed [(1<<WIDTH)+16:0] result; 
+
+    // Формат: N*4096
+    localparam logic signed [16:0] TWO_PI = 17'sb0_0110_0100_0111_1010;
+
+    assign result = (TWO_PI * $signed({1'b0, cnt}) >>> WIDTH;
+
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            cnt   <= 8'd0;
+            angle <= 17'sd0;
+        end 
+		  else begin
+				if(en) begin
+                if (next_step) begin
+							if(cnt < (1<<WIDTH))	begin
+                        cnt <= cnt + 8'd1;
+								angle <= result[16:0];
+							end 
+							else begin
+								if(cnt >= (1<<WIDTH))	begin
+                        cnt <= 0;
+								angle <= 0;
+							end 
+							end
+                end
+				end
+        end
+    end
+
+endmodule
+
+
+module calc_operation_not(
+    input  logic                 clk,
+	 input  logic    					en,
+    input  logic                 reset,
+    input  logic [3:0]           i,
+    input  logic signed [16:0]   z_i,
+    input  logic signed [16:0]   x_i,
+    input  logic signed [16:0]   y_i,
+    output logic signed [16:0]   x_res,
+    output logic signed [16:0]   y_res,
+    output logic signed [16:0]   z_res
+);
+
+    function logic signed [16:0] atan;
+        input logic [3:0] indx;
+        begin
+            case (indx)
+                4'd0:  atan = 17'b0_0000_1100_1001_0001;
+                4'd1:  atan = 17'b0_0000_0111_0110_1011;
+                4'd2:  atan = 17'b0_0000_0011_1110_1011;
+                4'd3:  atan = 17'b0_0000_0001_1111_1101;
+                4'd4:  atan = 17'b0_0000_0000_1111_1111;
+                4'd5:  atan = 17'b0_0000_0000_1000_0000;
+                4'd6:  atan = 17'b0_0000_0000_0100_0000;
+                4'd7:  atan = 17'b0_0000_0000_0010_0000;
+                4'd8:  atan = 17'b0_0000_0000_0001_0000;
+                4'd9:  atan = 17'b0_0000_0000_0000_1000;
+                4'd10: atan = 17'b0_0000_0000_0000_0100;
+                4'd11: atan = 17'b0_0000_0000_0000_0010;
+                4'd12: atan = 17'b0_0000_0000_0000_0001;
+               default: atan = 17'b0_0000_1100_1001_0001;
+            endcase
+        end
+    endfunction
+
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            x_res <= '0;
+            y_res <= '0;
+            z_res <= '0;
+        end else begin
+				 if(en) begin
+                if (z_i >= 0) begin
+                    x_res <= x_i - (y_i >>> i);
+                    y_res <= y_i + (x_i >>> i);
+                    z_res <= z_i - atan(i);
+                end else begin
+                    x_res <= x_i + (y_i >>> i);
+                    y_res <= y_i - (x_i >>> i);
+                    z_res <= z_i + atan(i);
+                end
+				 end
+        end
+    end
+
+endmodule
+
+
+module w_calculator #(parameter int WIDTH = 4)(
+    input  logic                  clk,
+    input  logic                  reset,
+    input  logic                  en,
+    input  logic [12:0]           k,
+    input  logic [11:0]           rd_address,
+    input  logic                  rd_en,
+    output logic signed [16:0]    cos,
+    output logic signed [16:0]    sin
+);
+
+    localparam int HALF = WIDTH * 2;
+
+    localparam logic [1:0] FIRST_QUARTER  = 2'b00;
+    localparam logic [1:0] SECOND_QUARTER = 2'b01;
+    localparam logic [1:0] THIRD_QUARTER  = 2'b10;
+    localparam logic [1:0] FOURTH_QUARTER = 2'b11;
+	 
+    logic signed [19:0] sin_from_mem;
+    logic signed [19:0] cos_from_mem;
+    logic [11:0] rd_adr_cos;
+    logic [11:0] rd_adr_sin;
+	 logic en_calc;
+
+    logic [1:0] step_cnt;
+    logic       n_step;
+    logic [7:0] counter;
+    localparam logic signed [19:0] K_def = 20'b0000_0100_1101_1011_0010;
+
+    logic signed [39:0] result_x;
+    logic signed [39:0] result_y;
+    logic wr_en;
+
+    logic signed [19:0] x [0:15];
+    logic signed [19:0] y [0:15];
+    logic signed [19:0] z [0:15];
+
+    RAM_2 COS_DATA(
+        .aclr(reset),
+        .clock(clk),
+        .data(result_x[34:15]),
+        .rdaddress(rd_adr_cos),
+        .rden(rd_en),
+        .wraddress(counter),
+        .wren(wr_en),
+        .q(cos_from_mem)
+    );
+
+    RAM_2 SIN_DATA(
+        .aclr(reset),
+        .clock(clk),
+        .data(result_y[34:15]),
+        .rdaddress(rd_adr_sin),
+        .rden(rd_en),
+        .wraddress(counter),
+        .wren(wr_en),
+        .q(sin_from_mem)
+    );
+
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            x[0] <= 20'sd0;
+            y[0] <= 20'sd0;
+        end else begin
+            x[0] <= 20'b0000_1000_0000_0000_0000;
+            y[0] <= 20'sd0;
+        end
+    end
+
+    angle_calc C0(
+        .clk(clk),
+		  .en(en_calc),
+        .k(k),
+        .reset(reset),
+        .next_step(n_step),
+        .angle(z[0])
+    );
+
+    genvar gi;
+    generate
+        for (gi = 0; gi < 15; gi = gi + 1) begin : cordic_stage
+            calc_operation_not cordic_op (
+                .clk(clk),
+					 .en(en_calc),
+                .reset(reset),
+                .i(gi[3:0]),
+                .x_i(x[gi]),
+                .y_i(y[gi]),
+                .z_i(z[gi]),
+                .x_res(x[gi+1]),
+                .y_res(y[gi+1]),
+                .z_res(z[gi+1])
+            );
+        end
+    endgenerate
+
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            step_cnt <= 2'd0;
+            n_step   <= 1'b0;
+            counter  <= 12'd0;
+            wr_en    <= 1'b0;
+				en_calc <= 0;
+        end else begin
+            if (counter < 128) begin
+                wr_en <= 1'b1;
+					 en_calc <= 1;
+                step_cnt <= step_cnt + 2'd1;
+                n_step <= (step_cnt == 2'd3);
+                counter <= counter + 12'd1;
+            end else begin
+                step_cnt <= 2'd0;
+                n_step <= 1'b0;
+                wr_en <= 1'b0;
+                counter <= 12'd0;
+					 en_calc <= 0;
+            end
+        end
+    end
+
+    always_ff @(posedge clk) begin
+        if (rd_en) begin
+            if (rd_address < WIDTH) begin
+                rd_adr_cos <= rd_address;
+                rd_adr_sin <= rd_address;
+                cos <= cos_from_mem;
+                sin <= sin_from_mem;
+            end else begin
+                if ((rd_address > WIDTH) && (rd_address < HALF)) begin
+                    rd_adr_cos <= rd_address - WIDTH;
+                    rd_adr_sin <= rd_address - WIDTH;
+                    cos <= -sin_from_mem;
+                    sin <= cos_from_mem;
+                end else if ((rd_address > HALF) && (rd_address < (WIDTH + HALF))) begin
+                    rd_adr_cos <= rd_address - HALF;
+                    rd_adr_sin <= rd_address - HALF;
+                    cos <= -cos_from_mem;
+                    sin <= -sin_from_mem;
+                end else if ((rd_address > (WIDTH + HALF)) && (rd_address < (2 * HALF))) begin
+                    rd_adr_cos <= rd_address - (WIDTH + HALF);
+                    rd_adr_sin <= rd_address - (WIDTH + HALF);
+                    cos <= sin_from_mem;
+                    sin <= -cos_from_mem;
+                end
+            end
+        end
+    end
+
+    assign result_x = x[15] * K_def;
+    assign result_y = y[15] * K_def;
+
+endmodule

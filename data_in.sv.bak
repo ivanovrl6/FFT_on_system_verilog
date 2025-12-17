@@ -1,0 +1,93 @@
+module generator_SCLK(input clk,
+							 input en,
+							 output SCLK);
+		reg [7:0] cnt = 0;					 			 
+		assign SCLK = (cnt == 49);
+		
+		always@(posedge clk) begin
+			if(en)
+				if(SCLK == 1)
+					cnt <= 0;
+				else
+					cnt <= cnt + 1;
+			else 
+				cnt <= 0;
+		end
+							 
+endmodule
+
+
+module DATA_IN (
+    input  logic clk,
+    input  logic en,
+    input  logic reset,
+    input  logic D_OUT,
+    output logic CS,
+    output logic SCLK,
+    output logic [11:0] data_in,
+	);
+
+    logic [31:0] data;     
+    logic [1:0] state;
+    logic en_gnrt;
+    logic [3:0] cnt;
+    logic [31:0] result;
+
+    generator_SCLK (.clk(clk), .en(en_gnrt), .SCLK(SCLK));
+
+    logic sclk_prev;
+    always @(posedge clk)
+        sclk_prev <= SCLK;
+
+    logic sclk_posedge = SCLK & ~sclk_prev;
+
+    assign result = (data >>> 12) * 4'sb0101;
+
+    localparam WAITING       = 2'b00;
+    localparam START_PROCESS = 2'b01;
+    localparam GET_DATA      = 2'b10;
+    localparam END_PROCESS   = 2'b11;
+
+
+    always_ff @(posedge clk) begin
+        if(reset) begin
+            data  <= 0;
+            state <= START_PROCESS;
+            cnt   <= 0;
+            CS    <= 1;
+            en_gnrt <= 0;
+        end
+        else if(en) begin
+            case(state)
+                START_PROCESS: begin
+                    CS <= 0;
+                    en_gnrt <= 1;
+                    state <= GET_DATA;
+                end
+
+                GET_DATA: begin
+                    if(sclk_posedge) begin
+                        if(cnt <= 3) begin
+                            cnt <= cnt + 1;
+                        end
+                        else if(cnt > 3) begin
+                            if(cnt == 15) begin
+                                state <= END_PROCESS;
+                                wrreq <= 1;
+                            end
+                            data <= {data[11:0],D_OUT}; 
+                            cnt <= cnt + 1;
+                        end
+
+                    end
+                end
+                END_PROCESS: begin
+                    CS <= 1;
+                    en_gnrt <= 0;
+                    state <= START_PROCESS;
+                end
+            endcase
+        end
+    end
+
+endmodule

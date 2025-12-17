@@ -1,0 +1,1 @@
+Warning (10268): Verilog HDL information at uart_tx.sv(91): always construct contains both blocking and non-blocking assignments File: C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/uart_tx.sv Line: 91

@@ -1,0 +1,166 @@
+module tb_w_calculator;
+
+    // Тактовый сигнал 50 МГц (период 20 нс)
+    logic clk = 0;
+    always #10 clk = ~clk; // 20 нс период
+    
+    logic reset;
+    logic en;
+    logic rd_en;
+    logic signed [16:0] w_real [0:63];
+    logic signed [16:0] w_imag [0:63];
+    logic valid;
+    
+    // Счетчик тактов для измерения времени
+    int cycle_count = 0;
+    int start_cycle = 0;
+    int end_cycle = 0;
+    int total_cycles = 0;
+    
+    parameter WIDTH = 6;
+    parameter N = 1 << WIDTH; // N = 64
+    
+    // Ожидаемые значения (sin и cos для сравнения)
+    real expected_sin [0:63];
+    real expected_cos [0:63];
+    real real_sin, real_cos;
+    real actual_sin, actual_cos;
+    
+    // Экземпляр тестируемого модуля
+    w_calculator #(.WIDTH(WIDTH)) dut (
+        .clk(clk),
+        .reset(reset),
+        .en(en),
+        .rd_en(rd_en),
+        .w_real(w_real),
+        .w_imag(w_imag),
+        .valid(valid)
+    );
+    
+    // Расчет ожидаемых значений по формулам
+    initial begin
+        for (int k = 0; k < N; k++) begin
+            expected_sin[k] = $sin(2.0 * 3.141592653589793 * k / N);
+            expected_cos[k] = $cos(2.0 * 3.141592653589793 * k / N);
+        end
+    end
+    
+    initial begin
+        // Инициализация
+        reset = 1;
+        en = 0;
+        rd_en = 0;
+        
+        // Такт сброса
+        @(posedge clk);
+        reset = 0;
+        
+        // Ждем еще такт
+        @(posedge clk);
+        
+        // Стартуем расчет
+        en = 1;
+        start_cycle = cycle_count;
+        $display("Старт расчета в такте %0d (t = %0d нс)", start_cycle, start_cycle*20);
+        
+        // Включаем чтение (важно: rd_en должен быть включен для вывода значений)
+        rd_en = 1;
+        
+        // Ждем сигнал valid
+        wait(valid == 1);
+        end_cycle = cycle_count;
+        total_cycles = end_cycle - start_cycle;
+        
+        // Вывод результатов
+        $display("\n===================================================");
+        $display("РАСЧЕТ ЗАВЕРШЕН");
+        $display("===================================================");
+        $display("Старт расчета:  такт %0d", start_cycle);
+        $display("Конец расчета:  такт %0d", end_cycle);
+        $display("Всего тактов:   %0d", total_cycles);
+        $display("Время расчета:  %0d нс (%.3f мкс)", total_cycles*20, total_cycles*20/1000.0);
+        $display("Частота:        50 МГц (период 20 нс)");
+        $display("Количество w:   %0d значений", N);
+        $display("===================================================\n");
+        
+        // Вывод первых 10 значений для проверки
+        $display("Первые 10 значений w[k] = cos(2πk/%0d) + j*sin(2πk/%0d):", N, N);
+        $display("k\t Реальное cos \t Расч. cos \t Реальное sin \t Расч. sin \t Ошибка cos \t Ошибка sin");
+        $display("---\t-------------\t-----------\t-------------\t-----------\t------------\t------------");
+        
+        for (int k = 0; k < 10; k++) begin
+            // Преобразование из фиксированной точки (формат 1.16)
+            actual_cos = $itor(w_real[k]) / 65536.0;
+            actual_sin = $itor(w_imag[k]) / 65536.0;
+            
+            real_cos = expected_cos[k];
+            real_sin = expected_sin[k];
+            
+            $display("%0d\t%f\t%f\t%f\t%f\t%f\t%f", 
+                    k, real_cos, actual_cos, real_sin, actual_sin, 
+                    real_cos - actual_cos, real_sin - actual_sin);
+        end
+        
+        // Проверка всех значений
+        $display("\nПроверка всех %0d значений:", N);
+        int errors = 0;
+        real max_error_cos = 0;
+        real max_error_sin = 0;
+        
+        for (int k = 0; k < N; k++) begin
+            actual_cos = $itor(w_real[k]) / 65536.0;
+            actual_sin = $itor(w_imag[k]) / 65536.0;
+            
+            real_cos = expected_cos[k];
+            real_sin = expected_sin[k];
+            
+            real error_cos = abs(real_cos - actual_cos);
+            real error_sin = abs(real_sin - actual_sin);
+            
+            if (error_cos > max_error_cos) max_error_cos = error_cos;
+            if (error_sin > max_error_sin) max_error_sin = error_sin;
+            
+            // Допустимая погрешность 0.001
+            if (error_cos > 0.001 || error_sin > 0.001) begin
+                errors++;
+                if (errors < 5) begin // Выводим только первые 5 ошибок
+                    $display("Ошибка при k=%0d: cos=%.6f (ожид=%.6f), sin=%.6f (ожид=%.6f)", 
+                            k, actual_cos, real_cos, actual_sin, real_sin);
+                end
+            end
+        end
+        
+        $display("\nСтатистика точности:");
+        $display("Максимальная ошибка cos: %.6f", max_error_cos);
+        $display("Максимальная ошибка sin: %.6f", max_error_sin);
+        $display("Значений с ошибкой > 0.001: %0d из %0d", errors, N);
+        
+        // Вывод нескольких значений по четвертям
+        $display("\nПримеры значений по четвертям окружности:");
+        $display("k\tw_real\t\tw_imag\t\tОжидаемая формула");
+        $display("------------------------------------------------");
+        
+        // k=0: cos(0)=1, sin(0)=0
+        $display("0\t%h\t%h\tcos(0)=1, sin(0)=0", w_real[0], w_imag[0]);
+        
+        // k=16: cos(π/2)=0, sin(π/2)=1
+        $display("16\t%h\t%h\tcos(π/2)=0, sin(π/2)=1", w_real[16], w_imag[16]);
+        
+        // k=32: cos(π)=-1, sin(π)=0
+        $display("32\t%h\t%h\tcos(π)=-1, sin(π)=0", w_real[32], w_imag[32]);
+        
+        // k=48: cos(3π/2)=0, sin(3π/2)=-1
+        $display("48\t%h\t%h\tcos(3π/2)=0, sin(3π/2)=-1", w_real[48], w_imag[48]);
+        
+        // Завершение
+        #100;
+        $display("\nТестирование завершено.");
+        $finish;
+    end
+    
+    // Подсчет тактов
+    always @(posedge clk) begin
+        cycle_count <= cycle_count + 1;
+    end
+
+endmodule

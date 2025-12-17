@@ -1,0 +1,52 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 dC:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/simulation/qsim
+vw_calculator
+Z1 !s110 1765319794
+!i10b 1
+!s100 CPh6AZi[mf2Z;LOf@kf]Q1
+I9KZjlY4b[`:7544eFkci62
+Z2 VDg1SIo80bB@j0V0VzS_@n1
+R0
+w1765319791
+8FFT_SV_FINAL.vo
+FFFT_SV_FINAL.vo
+L0 31
+Z3 OV;L;10.5b;63
+r1
+!s85 0
+31
+Z4 !s108 1765319794.000000
+!s107 FFT_SV_FINAL.vo|
+!s90 -work|work|FFT_SV_FINAL.vo|
+!i113 1
+Z5 o-work work
+Z6 tCvgOpt 0
+vw_calculator_vlg_vec_tst
+R1
+!i10b 1
+!s100 0APV0?_mXfbVXjnWja8n<0
+InnY7LKVgd^8Mjz>3JW6302
+R2
+R0
+w1765319789
+8Waveform.vwf.vt
+FWaveform.vwf.vt
+L0 29
+R3
+r1
+!s85 0
+31
+R4
+!s107 Waveform.vwf.vt|
+!s90 -work|work|Waveform.vwf.vt|
+!i113 1
+R5
+R6

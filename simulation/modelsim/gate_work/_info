@@ -1,0 +1,85 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 dC:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/simulation/modelsim
+vhard_block
+Z1 DXx6 sv_std 3 std 0 22 AD7iAPLo6nTIKk<N0eo=D3
+Z2 !s110 1765326887
+!i10b 1
+!s100 aPe]ZUDC5`f3>ag?QAMT82
+I26;[OS6_FfZ8GdPlKQokA2
+Z3 VDg1SIo80bB@j0V0VzS_@n1
+Z4 !s105 FFT_SV_FINAL_svo_unit
+S1
+R0
+Z5 w1765326882
+Z6 8FFT_SV_FINAL.svo
+Z7 FFFT_SV_FINAL.svo
+L0 45959
+Z8 OV;L;10.5b;63
+r1
+!s85 0
+31
+Z9 !s108 1765326887.000000
+Z10 !s107 FFT_SV_FINAL.svo|
+Z11 !s90 -reportprogress|300|-sv|-work|work|+incdir+.|FFT_SV_FINAL.svo|
+!i113 1
+Z12 o-sv -work work
+Z13 !s92 -sv -work work +incdir+.
+Z14 tCvgOpt 0
+vtb_w_calculator
+R1
+R2
+!i10b 1
+!s100 DlY0Kzm5T83Wl`k@iX4zK3
+Ib8JDSKeHP``P=ho7_BXBN0
+R3
+!s105 tb_w_calculator_sv_unit
+S1
+R0
+w1765326846
+8C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/tb_w_calculator.sv
+FC:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/tb_w_calculator.sv
+L0 3
+R8
+r1
+!s85 0
+31
+R9
+!s107 C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/tb_w_calculator.sv|
+!s90 -reportprogress|300|-sv|-work|work|+incdir+C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL|C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL/tb_w_calculator.sv|
+!i113 1
+R12
+!s92 -sv -work work {+incdir+C:/class/courssefiles/DDaMPC/Quartus projects/FFT_SV_FINAL}
+R14
+vw_calculator
+R1
+R2
+!i10b 1
+!s100 CO<I09_159;_X<2?6JYQz2
+I:;C7;O98I`SeME0MIRX5A3
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 31
+R8
+r1
+!s85 0
+31
+R9
+R10
+R11
+!i113 1
+R12
+R13
+R14

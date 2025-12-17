@@ -1,0 +1,6 @@
+
+State Machine - |main|data_in:adc_data|state
+Name state.END_PROCESS state.START_PROCESS state.GET_DATA 
+state.START_PROCESS 0 0 0 
+state.GET_DATA 0 1 1 
+state.END_PROCESS 1 1 0 
